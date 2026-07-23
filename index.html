@@ -1202,7 +1202,7 @@ document.getElementById('sCities').textContent=CITY.length;
 document.getElementById('sCountries').textContent=new Set(PEOPLE.map(p=>p.country)).size;
 
 /* ---------- map ---------- */
-const map=L.map('map',{zoomControl:true,worldCopyJump:true,minZoom:2,maxZoom:10,maxBounds:[[-85,-200],[85,200]],maxBoundsViscosity:.7,attributionControl:false}).setView([25,15],2.2);
+const map=L.map('map',{zoomControl:true,worldCopyJump:true,minZoom:2,maxZoom:13,maxBounds:[[-85,-200],[85,200]],maxBoundsViscosity:.7,attributionControl:false}).setView([25,15],2.2);
 
 /* --- land: countries where we have people glow gold & are clickable; empty ones muted --- */
 function cName(f){return f.properties.n;}
@@ -1232,7 +1232,7 @@ function fix(){map.invalidateSize(false);}
 setTimeout(fix,60);setTimeout(fix,300);window.addEventListener('resize',fix);
 
 /* person clusters */
-const cluster=L.markerClusterGroup({maxClusterRadius:44,showCoverageOnHover:false,spiderfyOnMaxZoom:false,
+const cluster=L.markerClusterGroup({maxClusterRadius:44,showCoverageOnHover:false,spiderfyOnMaxZoom:true,zoomToBoundsOnClick:true,
   iconCreateFunction:c=>{const n=c.getAllChildMarkers().reduce((s,m)=>s+m.options.count,0);return L.divIcon({html:`<div>${n}</div>`,className:'mcluster',iconSize:[46,46]});}});
 const markerByKey={};
 CITY.forEach(g=>{
@@ -1319,7 +1319,7 @@ function personRow(p,showCity){
   const el=document.createElement('div');el.className='person';
   const sub=showCity?locFull(p):(p.title?esc(p.title):locLine(p));
   el.innerHTML=avatarHTML(p)+`<div class="meta"><div class="nm">${esc(p.name)}</div><div class="lo"><b>${sub}</b></div></div>`;
-  el.onclick=()=>openProfile(p);return el;
+  el.onclick=()=>openProfile(p,true);return el;
 }
 
 /* ---- local time helpers ---- */
@@ -1402,8 +1402,11 @@ function renderDirectory(filter){
   });
 }
 
-/* ---- person profile ---- */
-function openProfile(p){
+/* ---- person profile ----
+   moveMap=false (the default) leaves the map exactly where it is — used when you click a
+   pin on the map, so opening a profile never yanks the view around. Sidebar list clicks
+   pass true, since there the person may be off-screen and worth flying to. */
+function openProfile(p,moveMap){
   backBtn.style.display='inline-flex';panelTitle.textContent='Profile';
   const t=localTime(p.tz),diff=p.tz?timeDiffLabel(p.tz):'';
   const citymates=PEOPLE.filter(q=>q!==p&&q.city===p.city&&q.country===p.country);
@@ -1424,8 +1427,11 @@ function openProfile(p){
   </div>`;
   listEl.innerHTML=html;listEl.scrollTop=0;
   document.getElementById('app').classList.add('open');
-  const entry=markerByKey[p.city+'|'+p.country];
-  if(entry){map.flyTo([entry.group.lat,entry.group.lng],4,{duration:.7});} // gentle regional zoom, keeps map context
+  if(moveMap){
+    const entry=markerByKey[p.city+'|'+p.country];
+    // fly to them but never zoom OUT — keep whatever zoom you're at, or zoom in to at least 5
+    if(entry) map.flyTo([entry.group.lat,entry.group.lng],Math.max(map.getZoom(),5),{duration:.6});
+  }
 }
 window.__openByName=(name)=>{const p=PEOPLE.find(x=>x.name===name);if(p)openProfile(p);};
 window.__editInterests=(name)=>{
@@ -1482,7 +1488,7 @@ function openCity(g){
   const hdr=document.createElement('div');hdr.className='grouphdr';hdr.innerHTML=`<span>${loc}</span><span class="cnt">${g.people.length}</span>`;listEl.appendChild(hdr);
   g.people.forEach(p=>listEl.appendChild(personRow(p,false)));
   document.getElementById('app').classList.add('open');
-  map.flyTo([g.lat,g.lng],4,{duration:.6});
+  // everyone here shares one spot, so there's nothing to zoom into — keep the view put
 }
 function focusPerson(p){
   const entry=markerByKey[p.city+'|'+p.country];if(!entry)return;
