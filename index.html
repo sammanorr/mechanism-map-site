@@ -814,8 +814,8 @@ html,body{margin:0;height:100%;font-family:-apple-system,BlinkMacSystemFont,"Seg
 .pf-mini:hover{border-color:var(--accent2)}
 .pf-mini img,.pf-mini .ini{width:24px;height:24px;border-radius:50%;object-fit:cover}
 .pf-mini .ini{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--accent-ink);background:linear-gradient(135deg,var(--gold-lt),var(--accent2))}
-.pf-editbtn{margin-top:12px;width:100%;background:var(--chip);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:9px;font-size:12.5px;font-weight:600;cursor:pointer}
-.pf-editbtn:hover{border-color:var(--accent2);color:var(--accent)}
+.pf-editnote{margin-top:12px;color:var(--faint);font-size:11.5px;line-height:1.5}
+.pf-editnote b{color:var(--muted)}
 
 /* ---------- Map ---------- */
 #map{flex:1;height:100%;background:var(--bg)}
@@ -1335,7 +1335,7 @@ function buildFilterBar(){
   const bar=document.getElementById('filterbar');
   const freq={};PEOPLE.forEach(p=>(p.interests||[]).forEach(t=>freq[t]=(freq[t]||0)+1));
   const top=Object.keys(freq).sort((a,b)=>freq[b]-freq[a]).slice(0,7);
-  bar.innerHTML='<span class="flabel">Filter by interest <span style="opacity:.6;text-transform:none;letter-spacing:0">(sample data)</span></span>';
+  bar.innerHTML='<span class="flabel">Filter by interest</span>';
   top.forEach(t=>{const b=document.createElement('button');b.className='itag'+(INTEREST===t?' active':'');b.textContent=t;b.onclick=()=>{INTEREST=INTEREST===t?null:t;buildFilterBar();applyMapFilter();renderDirectory(document.getElementById('search').value);};bar.appendChild(b);});
   if(INTEREST){const c=document.createElement('button');c.className='itag clear';c.textContent='✕ clear';c.onclick=()=>{INTEREST=null;buildFilterBar();applyMapFilter();renderDirectory(document.getElementById('search').value);};bar.appendChild(c);}
 }
@@ -1419,8 +1419,8 @@ function openProfile(p,moveMap){
       <div class="pf-row"><span class="ic">📍</span><span>${esc(p.city)}${p.state?', '+esc(p.state):''}, <span class="mut">${esc(p.country)}</span></span></div>
       ${t?`<div class="pf-row time"><span class="ic">${dayIcon(p.tz)}</span><span><b>${t}</b> local time <span class="mut">· ${diff}</span></span></div>`:''}
     </div>
-    <div class="pf-sec"><h5>Interests <span class="note">· sample — tap to find others</span></h5><div class="pf-tags" id="pfTags">${tags||'<span class="mut" style="font-size:12.5px">None yet</span>'}</div>
-      <button class="pf-editbtn" onclick="window.__editInterests(${JSON.stringify(p.name)})">✎ Edit interests</button></div>
+    <div class="pf-sec"><h5>Interests <span class="note">· tap to find others</span></h5><div class="pf-tags" id="pfTags">${tags||'<span class="mut" style="font-size:12.5px">None yet</span>'}</div>
+      <div class="pf-editnote">✎ Interests come from your HiBob profile — update the <b>Hobbies</b> field there and the map refreshes within a week.</div></div>
     ${p.about?`<div class="pf-sec"><h5>About</h5><div class="pf-about">${esc(p.about)}</div></div>`:''}
     ${p.dm?`<a class="pf-slack" href="${p.dm}" target="_blank" rel="noopener">💬 Message on Slack</a>`:''}
     ${citymates.length?`<div class="pf-sec"><h5>Also in ${esc(p.city)}</h5><div class="pf-nearby">${near}</div></div>`:''}
@@ -1434,23 +1434,6 @@ function openProfile(p,moveMap){
   }
 }
 window.__openByName=(name)=>{const p=PEOPLE.find(x=>x.name===name);if(p)openProfile(p);};
-window.__editInterests=(name)=>{
-  const p=PEOPLE.find(x=>x.name===name);if(!p)return;
-  const box=document.getElementById('pfTags');
-  box.innerHTML=`<input id="pfIn" style="width:100%;background:var(--panel2);border:1px solid var(--accent2);border-radius:9px;color:var(--ink);padding:9px;font-size:13px;font-family:inherit" value="${(p.interests||[]).join(', ').replace(/"/g,'&quot;')}">
-    <div style="display:flex;gap:8px;margin-top:8px;width:100%"><button id="pfSave" class="pf-tag" style="background:var(--accent);color:var(--accent-ink)">Save</button><button id="pfCancel" class="pf-tag">Cancel</button></div>
-    <div id="pfSnip" style="width:100%"></div>`;
-  document.getElementById('pfIn').focus();
-  document.getElementById('pfCancel').onclick=()=>openProfile(p);
-  document.getElementById('pfSave').onclick=()=>{
-    p.interests=document.getElementById('pfIn').value.split(',').map(s=>s.trim()).filter(Boolean);
-    buildFilterBar();openProfile(p);
-    // show snippet
-    /* Interests come from the Hobbies field in HiBob, so that's where an edit has to land to
-       survive the next rebuild. Pointing people there beats routing it through Sam. */
-    setTimeout(()=>{const s=document.getElementById('pfTags');if(s){const d=document.createElement('div');d.style.cssText='width:100%;margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.5';d.innerHTML='Showing for you now. To make it stick, update <b>Hobbies</b> on your HiBob profile — the map picks it up on the next weekly refresh.';s.appendChild(d);}},50);
-  };
-};
 function eventCard(m){
   const di=meetInfo(m), n=attCount(m);
   const host=findPerson(m.host);
